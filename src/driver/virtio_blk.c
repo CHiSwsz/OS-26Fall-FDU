@@ -105,17 +105,22 @@ int virtio_blk_rw(Buf *b)
     disk.virtq.desc[d2].flags = VIRTQ_DESC_F_WRITE;
     disk.virtq.desc[d2].next = 0;
 
+    disk.virtq.info[d0].buf = b;
+    disk.virtq.info[d0].done = 0;
     disk.virtq.avail->ring[disk.virtq.avail->idx % NQUEUE] = d0;
+    arch_fence();
     disk.virtq.avail->idx++;
-
-    disk.virtq.info[d0].buf = b->data;
 
     arch_fence();
     REG(VIRTIO_REG_QUEUE_NOTIFY) = 0;
     arch_fence();
 
     /* LAB 4 TODO 1 BEGIN */
-    
+    while (!disk.virtq.info[d0].done) {
+        release_spinlock(&disk.lk);
+        wait_sem(&b->sem);
+        acquire_spinlock(&disk.lk);
+    }
     /* LAB 4 TODO 1 END */
 
     disk.virtq.info[d0].done = 0;
@@ -133,13 +138,16 @@ static void virtio_blk_intr()
 
     int d0;
     while (disk.virtq.last_used_idx != disk.virtq.used->idx) {
+        arch_fence();
         d0 = disk.virtq.used->ring[disk.virtq.last_used_idx % NQUEUE].id;
         if (disk.virtq.info[d0].status != 0) {
             PANIC();
         }
 
         /* LAB 4 TODO 2 BEGIN */
-    
+        Buf *b = disk.virtq.info[d0].buf;
+        disk.virtq.info[d0].done = 1;
+        post_sem(&b->sem);
         /* LAB 4 TODO 2 END */
 
         disk.virtq.info[d0].buf = NULL;
