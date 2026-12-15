@@ -184,7 +184,7 @@ int kill(int pid)
     for (;;) {
         if (p->pid == pid && !is_unused(p)) {
             __atomic_store_n(&p->killed, true, __ATOMIC_RELEASE);
-            activate_proc(p);
+            alert_proc(p);
             release_spinlock(&tree_lock);
             return 0;
         }

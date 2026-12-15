@@ -89,6 +89,10 @@ bool _activate_proc(Proc *p, bool onalert)
     case RUNNING:
     case RUNNABLE:
         break;
+    case DEEPSLEEPING:
+        if (onalert)
+            break;
+        // fall through
     case UNUSED:
     case SLEEPING:
         p->state = RUNNABLE;
@@ -105,7 +109,8 @@ bool _activate_proc(Proc *p, bool onalert)
 static void update_this_state(enum procstate new_state)
 {
     Proc *p = thisproc();
-    ASSERT(new_state == RUNNABLE || new_state == SLEEPING || new_state == ZOMBIE);
+    ASSERT(new_state == RUNNABLE || new_state == SLEEPING ||
+           new_state == DEEPSLEEPING || new_state == ZOMBIE);
     ASSERT(!p->schinfo.queued);
     ASSERT(!p->idle || new_state == RUNNABLE);
     p->state = new_state;
@@ -136,7 +141,8 @@ void sched(enum procstate new_state)
 {
     auto this = thisproc();
     ASSERT(this->state == RUNNING);
-    if (__atomic_load_n(&this->killed, __ATOMIC_ACQUIRE) && new_state != ZOMBIE) {
+    if (__atomic_load_n(&this->killed, __ATOMIC_ACQUIRE) &&
+        new_state != DEEPSLEEPING && new_state != ZOMBIE) {
         release_sched_lock();
         return;
     }
