@@ -45,6 +45,7 @@ typedef struct {
         @note should be protected by the global lock of the block cache.
      */
     bool acquired;
+    usize refcnt; // Includes callers waiting for the block lock.
 
     /**
         @brief is the block pinned?
@@ -78,7 +79,8 @@ typedef struct {
     /**
         @brief the real in-memory content of the block on disk.
      */
-    u8 data[BLOCK_SIZE];
+    // Inode slots and indirect block numbers are accessed as 32-bit aligned records.
+    u8 data[BLOCK_SIZE] __attribute__((aligned(4)));
 } Block;
 
 /**
@@ -95,6 +97,7 @@ typedef struct {
         If `rm` is 0, any **new** `sync` will panic.
      */
     usize rm;
+    usize blocks[OP_MAX_NUM_BLOCKS];
     /**
         @brief a timestamp (i.e. an ID) to identify this atomic operation.
 
