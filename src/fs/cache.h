@@ -79,7 +79,8 @@ typedef struct {
     /**
         @brief the real in-memory content of the block on disk.
      */
-    u8 data[BLOCK_SIZE];
+    // Inode slots and indirect block numbers are accessed as 32-bit aligned records.
+    u8 data[BLOCK_SIZE] __attribute__((aligned(4)));
 } Block;
 
 /**
