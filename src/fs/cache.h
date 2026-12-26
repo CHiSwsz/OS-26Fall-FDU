@@ -45,6 +45,7 @@ typedef struct {
         @note should be protected by the global lock of the block cache.
      */
     bool acquired;
+    usize refcnt; // Includes callers waiting for the block lock.
 
     /**
         @brief is the block pinned?
@@ -95,6 +96,7 @@ typedef struct {
         If `rm` is 0, any **new** `sync` will panic.
      */
     usize rm;
+    usize blocks[OP_MAX_NUM_BLOCKS];
     /**
         @brief a timestamp (i.e. an ID) to identify this atomic operation.
 
